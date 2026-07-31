@@ -1,0 +1,22 @@
+# Knowledge Management
+
+Quy tắc ghi và duy trì tri thức trong AI-OS để không trùng lặp, không mâu thuẫn, không rối theo thời gian.
+
+## Nguyên tắc "one source of truth"
+- Kiến thức công nghệ chung (không phụ thuộc project) → `01_Tech_Knowledge/`.
+- Kiến thức riêng của project (business, convention, schema, API) → `AI-OS/Project/`.
+- Không chép lại nội dung giữa 2 nơi — dùng liên kết (VD: "xem `01_Tech_Knowledge/Redis.md`") thay vì copy.
+
+## Không tạo sẵn khung chưa cần dùng
+- `01_Tech_Knowledge/` khởi đầu KHÔNG có file công nghệ nào, chỉ có `_Template.md`. Chỉ tạo file `<Tech>.md` mới khi đã xác nhận công nghệ đó thực sự được dùng trong project (qua quét dependency/code thực tế) — không tạo trước cho công nghệ "có thể sẽ dùng".
+- Tương tự, không tạo sẵn checklist/skill/prompt mới nếu chưa có nhu cầu thực tế.
+
+## Khi nào cập nhật gì
+Bảng đầy đủ "sự việc → cập nhật file nào": xem `CLAUDE.md` §5 ở gốc project — đây là nguồn duy nhất, không lặp lại ở đây để tránh 2 bản trôi lệch nhau.
+
+## Promote từ Project lên BASE
+- Nếu một hiểu biết bắt đầu từ 1 project nhưng thực chất là kiến thức công nghệ tổng quát (đúng ở mọi project), đề xuất chuyển nó sang `01_Tech_Knowledge/` — không để lẫn trong file project.
+
+## Vệ sinh tài liệu
+- Không viết lại toàn bộ file để "làm gọn" khi không được yêu cầu — chỉ thêm/sửa phần liên quan.
+- Ghi ngày (YYYY-MM-DD) cho các mục trong `Decision_Log.md`.
