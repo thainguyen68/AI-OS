@@ -9,6 +9,8 @@ Quy tắc ghi và duy trì tri thức trong AI-OS để không trùng lặp, kh�
 
 ## Không tạo sẵn khung chưa cần dùng
 - `01_Tech_Knowledge/` khởi đầu KHÔNG có file công nghệ nào, chỉ có `_Template.md`. Chỉ tạo file `<Tech>.md` mới khi đã xác nhận công nghệ đó thực sự được dùng trong project (qua quét dependency/code thực tế) — không tạo trước cho công nghệ "có thể sẽ dùng".
+- Tương tự, `AI-OS/Project/Domain/` không tạo sẵn — chỉ tạo file `<TênDomain>.md` khi `Business.md` đã đủ lớn hoặc domain đó đủ tách biệt để cần rule riêng (xem `CLAUDE.md` §5), không tách khi nghiệp vụ còn nhỏ.
+- Tương tự, `AI-OS/Project/Architecture/` không tạo sẵn — chỉ tạo file `<TênComponent>.md` khi `Architecture.md` đã đủ lớn hoặc component đó đủ tách biệt để cần mô tả riêng (xem `CLAUDE.md` §5), không tách khi hệ thống còn đơn giản.
 - Tương tự, không tạo sẵn checklist/skill/prompt mới nếu chưa có nhu cầu thực tế.
 
 ## Khi nào cập nhật gì

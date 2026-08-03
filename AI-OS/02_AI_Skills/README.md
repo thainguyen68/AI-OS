@@ -14,6 +14,8 @@ Kỹ năng làm việc của AI theo loại task. Mỗi file: khi dùng, input c
 | `Performance_Review.md` | Đánh giá hiệu năng (không trực tiếp sửa) |
 | `Security_Review.md` | Đánh giá bảo mật |
 | `Interview.md` | Chuẩn bị phỏng vấn kỹ thuật |
+| `Docs_Drift_Check.md` | Kiểm tra citation `file:line` trong `Project/*.md` có bị lệch so với code không (dùng `06_Tooling/check_citations.js`) |
+| `Framework_Audit.md` | Rà nhất quán nội bộ giữa các file BASE (tham chiếu chéo, trùng lặp, rule chốt bằng lời chưa viết lại) và đồng bộ BASE↔deploy — sau phiên sửa nhiều rule hoặc khi user yêu cầu kiểm tra toàn bộ |
 
 Bảng ánh xạ đầy đủ Skill ↔ Checklist ↔ Prompt: xem `CLAUDE.md` §4 (mục "Chọn Skill theo loại task") ở gốc project.
 

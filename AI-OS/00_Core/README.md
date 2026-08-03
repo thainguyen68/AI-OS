@@ -5,7 +5,7 @@ Quy trình và nguyên tắc nền tảng, dùng chung cho mọi project. Đọc
 | File | Nội dung |
 |---|---|
 | `AI_Principles.md` | Nguyên tắc bất biến khi AI làm việc (đúng > nhanh, không bịa, bảo mật...) |
-| `AI_Workflow.md` | Quy trình chuẩn: Requirement → Context → Generate → Analyze → Optimize → Review |
+| `AI_Workflow.md` | Quy trình chuẩn: Requirement → Clarify Requirement → Analyze → Design → Generate → Review → Test → Docs → Merge |
 | `Context_Engineering.md` | Cách nạp ngữ cảnh: đọc gì trước, đọc gì khi cần, khi nào dừng |
 | `Prompt_Engineering.md` | Cấu trúc prompt chuẩn, liên kết tới `03_Prompt_Library` |
 | `Knowledge_Management.md` | Quy tắc ghi/cập nhật tài liệu BASE vs FLEXIBLE, tránh trùng lặp |

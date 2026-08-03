@@ -1,6 +1,6 @@
 # 04_Checklists (BASE)
 
-Checklist đánh giá dùng trong bước Analyze/Review của `00_Core/AI_Workflow.md` và trong các skill ở `02_AI_Skills/`.
+Checklist đánh giá dùng trong bước Analyze/Design/Review của `00_Core/AI_Workflow.md` và trong các skill ở `02_AI_Skills/`.
 
 | File | Phạm vi |
 |---|---|

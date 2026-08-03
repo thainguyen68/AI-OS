@@ -12,6 +12,7 @@ AI-OS/
 ├── 03_Prompt_Library/  🔒 BASE — prompt mẫu tương ứng từng skill
 ├── 04_Checklists/      🔒 BASE — checklist đánh giá
 ├── 05_Templates/       🔒 BASE — mẫu tài liệu
+├── 06_Tooling/         🔒 BASE — script tự động phát hiện tài liệu bị trôi (check_citations.js)
 └── Project/            🔄 FLEXIBLE — ngữ cảnh riêng của project này
 ```
 
@@ -20,7 +21,9 @@ AI-OS/
 1. Copy `CLAUDE.md` + toàn bộ `AI-OS/` vào gốc project cần áp dụng.
 2. Mở Claude Code (hoặc AI coding assistant tương thích CLAUDE.md) trong project — `CLAUDE.md` sẽ tự được nạp và dẫn AI đọc đúng thứ tự.
 3. Vì `AI-OS/Project/*.md` ban đầu còn trống (TODO), yêu cầu AI: **"đọc CLAUDE.md và khởi tạo AI-OS/Project cho project này"** — AI sẽ quét code thực tế và điền vào, đồng thời chỉ tạo file trong `01_Tech_Knowledge/` cho công nghệ THỰC SỰ phát hiện được (không tạo sẵn cho công nghệ chưa dùng).
-4. Trong quá trình làm việc, `AI-OS/Project/*.md` và `01_Tech_Knowledge/*.md` sẽ được AI cập nhật dần. `00_Core` → `05_Templates` chỉ nên sửa khi bạn muốn thay đổi khung dùng chung cho MỌI project (sửa ở bản gốc này rồi copy lại vào từng project).
+4. Không cần cài gì thêm để chống trôi citation `file:line` — AI tự chạy `AI-OS/06_Tooling/check_citations.js --files <file vừa sửa>` ngay sau mỗi lần sửa source, như 1 bước Docs bình thường trong `AI_Workflow.md` (không cần git). Giới hạn: chỉ bắt được drift do AI gây ra — người/tool khác sửa code ngoài AI thì cần tự chạy `check_citations.js` (không tham số) định kỳ, xem `06_Tooling/README.md`.
+5. Trong quá trình làm việc, `AI-OS/Project/*.md` và `01_Tech_Knowledge/*.md` sẽ được AI cập nhật dần. `00_Core` → `06_Tooling` chỉ nên sửa khi bạn muốn thay đổi khung dùng chung cho MỌI project (sửa ở bản gốc này rồi copy lại vào từng project).
+6. `Business.md`/`Architecture.md` phình to theo thời gian (nhiều rule/component) sẽ tự động được đề xuất tách sang `Project/Domain/<Tên>.md`/`Project/Architecture/<Tên>.md` khi vượt ~300 dòng (`CLAUDE.md` §5) — giữ 2 file gốc nhỏ, đóng vai trò mục lục. Khi nhiều nguồn (`Business.md`, `Coding_Convention.md`, `Architecture.md`, kiến thức chung...) mâu thuẫn nhau, AI biết tin ai trước theo đúng thứ tự ở `CLAUDE.md` §2. Sau phiên sửa nhiều rule vào BASE, dùng skill `02_AI_Skills/Framework_Audit.md` để rà lại tính nhất quán.
 
 ## Phạm vi hiện tại
 
@@ -30,4 +33,4 @@ Chưa có: checklist riêng cho mobile (iOS/Android/cross-platform) hay desktop 
 
 ## Đồng bộ ngược (tuỳ chọn)
 
-Nếu cải tiến `00_Core`–`05_Templates` trong lúc làm 1 project cụ thể và muốn áp dụng cho các project khác, copy ngược file đó về bản gốc AI-OS này (`d:\Demo\AI\AI-OS`).
+Nếu cải tiến `00_Core`–`06_Tooling` trong lúc làm 1 project cụ thể và muốn áp dụng cho các project khác, copy ngược file đó về bản gốc AI-OS này (`d:\Demo\AI\AI-OS`).
