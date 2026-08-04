@@ -26,7 +26,7 @@ Toàn bộ hướng dẫn dưới đây viết theo mặc định **Claude Code*
 
 ### Nếu quyết định đổi `CLAUDE.md` → `AGENTS.md` ở bản gốc — các file sau cũng phải đổi theo
 
-Không chỉ đổi tên 1 file — 14 file khác trong `AI-OS/` đang có dòng trỏ trực tiếp tới `CLAUDE.md` (kiểu "xem `CLAUDE.md` §X"), phải sửa lại từng dòng đó để trỏ đúng sang `AGENTS.md`, nếu không các link/tham chiếu bên trong bộ khung sẽ bị lệch (danh sách xác nhận bằng grep, không phải nhớ tay — cập nhật lại sau khi thêm `06_Tooling`, sau khi workflow đổi từ 6 bước sang 9 bước kèm `Domain/`/`Architecture/`, sau khi thêm Context Priority/Confidence Level/`Framework_Audit.md`, và sau khi rà lại citation §3/§5):
+Không chỉ đổi tên 1 file — 17 file khác trong `AI-OS/` đang có dòng trỏ trực tiếp tới `CLAUDE.md` (kiểu "xem `CLAUDE.md` §X"), phải sửa lại từng dòng đó để trỏ đúng sang `AGENTS.md`, nếu không các link/tham chiếu bên trong bộ khung sẽ bị lệch (danh sách xác nhận bằng grep, không phải nhớ tay — cập nhật lại sau khi thêm `06_Tooling`, sau khi workflow đổi từ 6 bước sang 9 bước kèm `Domain/`/`Architecture/`, sau khi thêm Context Priority/Confidence Level/`Framework_Audit.md`, sau khi rà lại citation §3/§5, và sau khi đổi tiêu chí tách Domain/Architecture từ "vượt ~300 dòng" sang ranh giới nghiệp vụ/coupling/tần suất thay đổi):
 
 | File | Nội dung cần đổi |
 |---|---|
@@ -39,9 +39,12 @@ Không chỉ đổi tên 1 file — 14 file khác trong `AI-OS/` đang có dòng
 | `AI-OS/02_AI_Skills/Explain.md` | 1 chỗ — "tra theo bậc ưu tiên nguồn ở `CLAUDE.md` §2" |
 | `AI-OS/02_AI_Skills/Docs_Drift_Check.md` | 2 chỗ — nhắc `CLAUDE.md` §5 ở phần bối cảnh + phần "Giới hạn đã biết" |
 | `AI-OS/02_AI_Skills/Framework_Audit.md` | 5 chỗ — phần "Khi dùng", định nghĩa skill, và 3 mục trong quy trình (mâu thuẫn, rule quá dài, rule chốt bằng lời) |
+| `AI-OS/05_Templates/Architecture_Component_Template.md` | 1 chỗ — "ranh giới rõ, coupling thấp... (xem `CLAUDE.md` §5)" |
+| `AI-OS/05_Templates/Architecture_Template.md` | 1 chỗ — dòng gợi ý tách component trong bảng "Các thành phần chính" nhắc "(xem `CLAUDE.md` §5)" |
+| `AI-OS/05_Templates/Domain_Template.md` | 1 chỗ — "ranh giới nghiệp vụ rõ... (xem `CLAUDE.md` §5)" |
 | `AI-OS/05_Templates/README.md` | 2 chỗ — `Architecture_Component_Template.md` và `Domain_Template.md` đều nhắc "xem `CLAUDE.md` §3, §5" |
 | `AI-OS/06_Tooling/README.md` | 3 chỗ — nhắc `CLAUDE.md` ở phần cơ chế, phần giới hạn, và phần cách dùng chính |
-| `AI-OS/Project/README.md` | 2 chỗ — "xem `CLAUDE.md` mục 3 — Khởi tạo lần đầu" + "xem `CLAUDE.md` §1, §5" (mục Domain/Architecture subfolder) |
+| `AI-OS/Project/README.md` | 3 chỗ — câu lệnh mẫu "đọc `CLAUDE.md` và khởi tạo AI-OS/Project..." (magic phrase user gõ cho AI, cũng phải đổi) + "xem `CLAUDE.md` mục 3 — Khởi tạo lần đầu" + "xem `CLAUDE.md` §1, §5" (mục Domain/Architecture subfolder) |
 | `AI-OS/Project/Project_Profile.md` | 1 chỗ — "xem `CLAUDE.md` mục 3..." |
 | `AI-OS/Project/Business.md` | 1 chỗ — mục "Domain" nhắc "xem `CLAUDE.md` §3, §5" |
 

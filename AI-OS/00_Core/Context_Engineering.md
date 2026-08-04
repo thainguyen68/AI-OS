@@ -8,7 +8,7 @@ Nguyên tắc nạp ngữ cảnh hiệu quả — đủ để làm đúng, khôn
 - Bước Prompt Library: ít dùng trong chế độ code trực tiếp, chủ yếu khi cần mẫu prompt dựng sẵn.
 
 ## Khi nào dừng sớm
-- Nếu task nhỏ (sửa 1 dòng, đổi text, fix typo) → chỉ cần bước 2–3, không cần đọc Tech_Knowledge/Skill.
+- Bước 1 (`AI_Principles.md` + `AI_Workflow.md`) luôn áp dụng như baseline cho MỌI task, không có ngoại lệ. Nếu task nhỏ (sửa 1 dòng, đổi text, fix typo) → chỉ cần đọc THÊM bước 2–3, không cần đọc tiếp Tech_Knowledge/Skill.
 - Nếu đã có đủ thông tin để trả lời chính xác, không tiếp tục đọc thêm "cho chắc".
 
 ## Khi nào đọc lại

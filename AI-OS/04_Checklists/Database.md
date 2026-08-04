@@ -12,8 +12,7 @@
 - [ ] Migration có thể rollback hoặc có phương án xử lý nếu fail giữa đường.
 
 ## Query & Index
-- [ ] Query mới có index phù hợp cho điều kiện WHERE/JOIN/ORDER BY thường dùng.
-- [ ] Không có N+1 query.
+- [ ] Index/N+1 query — xem `Performance.md` mục Index/N+1 (rule chung, không lặp lại ở đây).
 - [ ] Không SELECT * khi không cần toàn bộ cột.
 
 ## An toàn dữ liệu

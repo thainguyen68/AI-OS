@@ -150,10 +150,15 @@ function resolveSourcePath(repo, citedPath) {
 function hashOfLines(repo, sourceFile, ranges) {
   const full = path.join(repo, sourceFile);
   if (!fs.existsSync(full)) return null;
-  const lines = fs.readFileSync(full, "utf8").split(/\r?\n/);
+  const rawLines = fs.readFileSync(full, "utf8").split(/\r?\n/);
+  // File thường kết thúc bằng newline cuối file, sinh ra 1 phần tử rỗng cuối mảng sau split —
+  // bỏ nó khi tính "tổng số dòng thật" để khớp với số dòng hiển thị trong editor/git, không lệch 1.
+  const lines = rawLines.length > 0 && rawLines[rawLines.length - 1] === "" ? rawLines.slice(0, -1) : rawLines;
   const wanted = parseRanges(ranges);
+  const outOfRange = wanted.some((n) => n - 1 < 0 || n - 1 >= lines.length);
   const content = wanted.map((n) => (n - 1 >= 0 && n - 1 < lines.length ? lines[n - 1] : "")).join("\n");
-  return crypto.createHash("sha1").update(content).digest("hex").slice(0, 16);
+  const hash = crypto.createHash("sha1").update(content).digest("hex").slice(0, 16);
+  return { hash, outOfRange, totalLines: lines.length };
 }
 
 function baselineKey(c) {
@@ -185,16 +190,26 @@ function checkCitation(repo, citation, baseline) {
   }
 
   const sourceFile = resolution.resolved;
-  const currentHash = hashOfLines(repo, sourceFile, citation.ranges);
-  if (currentHash === null) {
+  const hashInfo = hashOfLines(repo, sourceFile, citation.ranges);
+  if (hashInfo === null) {
     return { ...citation, sourceFile, status: "UNRESOLVED", detail: `Không đọc được nội dung "${sourceFile}".` };
   }
+  const { hash: currentHash, outOfRange, totalLines } = hashInfo;
+  const outOfRangeNote = outOfRange
+    ? ` Dòng trích (${citation.ranges}) vượt quá số dòng hiện có (${totalLines}) trong "${sourceFile}" — có thể do dòng phía trên bị xoá/dịch chuyển, cần đọc lại và sửa số dòng trong citation, không chỉ ghi đè baseline.`
+    : "";
 
   const key = baselineKey(citation);
   const baselineEntry = baseline[key];
 
   if (!baselineEntry) {
-    return { ...citation, sourceFile, status: "NEW", currentHash, detail: `Chưa có baseline — chạy --record sau khi xác nhận citation này đúng.` };
+    return {
+      ...citation,
+      sourceFile,
+      status: "NEW",
+      currentHash,
+      detail: `Chưa có baseline — chạy --record sau khi xác nhận citation này đúng.${outOfRangeNote}`,
+    };
   }
   if (baselineEntry.hash === currentHash) {
     return { ...citation, sourceFile, status: "OK", currentHash };
@@ -204,7 +219,7 @@ function checkCitation(repo, citation, baseline) {
     sourceFile,
     status: "STALE",
     currentHash,
-    detail: `Nội dung tại "${sourceFile}:${citation.ranges}" đã đổi so với lúc citation được ghi (baseline lúc ${baselineEntry.recordedAt || "?"}).`,
+    detail: `Nội dung tại "${sourceFile}:${citation.ranges}" đã đổi so với lúc citation được ghi (baseline lúc ${baselineEntry.recordedAt || "?"}).${outOfRangeNote}`,
   };
 }
 
@@ -282,4 +297,21 @@ function main() {
   process.exit(0);
 }
 
-main();
+module.exports = {
+  parseArgs,
+  findRepoRoot,
+  findMarkdownFiles,
+  extractCitations,
+  parseRanges,
+  walkFindBySuffix,
+  resolveSourcePath,
+  hashOfLines,
+  baselineKey,
+  loadBaseline,
+  saveBaseline,
+  checkCitation,
+};
+
+if (require.main === module) {
+  main();
+}

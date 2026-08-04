@@ -13,7 +13,7 @@ flowchart LR
 ## Các thành phần chính
 | Thành phần | Vai trò | Công nghệ | Chi tiết |
 |---|---|---|---|
-| {{tên}} | {{vai trò}} | {{tech}} | (để trống nếu mô tả ngắn đủ ở đây; nếu component đủ lớn/độc lập hoặc file này vượt ~300 dòng, tách sang `Architecture/<TênComponent>.md` theo `05_Templates/Architecture_Component_Template.md` và ghi link ở đây) |
+| {{tên}} | {{vai trò}} | {{tech}} | (để trống nếu mô tả ngắn đủ ở đây; nếu component có ranh giới rõ, coupling thấp, thường thay đổi độc lập với phần còn lại — không chỉ vì file này dài (xem `CLAUDE.md` §5) — tách sang `Architecture/<TênComponent>.md` theo `05_Templates/Architecture_Component_Template.md` và ghi link ở đây) |
 
 ## Luồng dữ liệu chính
 {{Mô tả luồng request/data quan trọng nhất}}

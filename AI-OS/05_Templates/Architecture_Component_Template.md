@@ -1,6 +1,6 @@
 # Component: <Tên component> (VD: OrderService, Gateway, Notification)
 
-> Tách từ `AI-OS/Project/Architecture.md` (khi file đó quá dài hoặc component này đủ lớn/độc lập). Sơ đồ tổng thể + danh sách thành phần vẫn nằm ở `Architecture.md`, không lặp lại ở đây.
+> Tách từ `AI-OS/Project/Architecture.md` vì component này có ranh giới rõ, coupling thấp và thường thay đổi độc lập với phần còn lại (xem `CLAUDE.md` §5) — không chỉ vì file gốc dài. Sơ đồ tổng thể + danh sách thành phần vẫn nằm ở `Architecture.md`, không lặp lại ở đây.
 
 ## Vai trò
 {{Component này chịu trách nhiệm gì, ranh giới với component khác}}

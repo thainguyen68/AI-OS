@@ -42,4 +42,4 @@ Nguyên tắc xuyên suốt: không nhảy vào code khi requirement còn mơ h�
 
 ## 9. Merge
 - Không coi task hoàn tất nếu Test/Docs còn thiếu hoặc checklist ở Review chưa qua.
-- **AI không tự chạy bất kỳ hành động git nào** (commit/push/reset/merge/tạo PR thật...), dù đã được user xác nhận hay chưa — không phải "hỏi rồi tự làm". Chỉ chuẩn bị nội dung (VD nội dung PR theo `05_Templates/Pull_Request_Template.md`) và dừng lại — mọi hành động git do user tự quyết định và tự thực hiện.
+- AI không tự chạy git dưới bất kỳ hình thức nào (xem rule đầy đủ ở `CLAUDE.md` §6) — chỉ chuẩn bị nội dung (VD nội dung PR theo `05_Templates/Pull_Request_Template.md`) và dừng lại.

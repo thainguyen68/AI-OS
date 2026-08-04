@@ -9,9 +9,9 @@ Quy tắc ghi và duy trì tri thức trong AI-OS để không trùng lặp, kh�
 
 ## Không tạo sẵn khung chưa cần dùng
 - `01_Tech_Knowledge/` khởi đầu KHÔNG có file công nghệ nào, chỉ có `_Template.md`. Chỉ tạo file `<Tech>.md` mới khi đã xác nhận công nghệ đó thực sự được dùng trong project (qua quét dependency/code thực tế) — không tạo trước cho công nghệ "có thể sẽ dùng".
-- Tương tự, `AI-OS/Project/Domain/` không tạo sẵn — chỉ tạo file `<TênDomain>.md` khi `Business.md` đã đủ lớn hoặc domain đó đủ tách biệt để cần rule riêng (xem `CLAUDE.md` §5), không tách khi nghiệp vụ còn nhỏ.
-- Tương tự, `AI-OS/Project/Architecture/` không tạo sẵn — chỉ tạo file `<TênComponent>.md` khi `Architecture.md` đã đủ lớn hoặc component đó đủ tách biệt để cần mô tả riêng (xem `CLAUDE.md` §5), không tách khi hệ thống còn đơn giản.
-- Tương tự, không tạo sẵn checklist/skill/prompt mới nếu chưa có nhu cầu thực tế.
+- Tương tự, `AI-OS/Project/Domain/` không tạo sẵn — chỉ tạo file `<TênDomain>.md` khi domain đó đủ tách biệt để cần rule riêng (ranh giới nghiệp vụ, coupling, tần suất thay đổi — không chỉ vì `Business.md` dài, xem `CLAUDE.md` §5), không tách khi nghiệp vụ còn nhỏ.
+- Tương tự, `AI-OS/Project/Architecture/` không tạo sẵn — chỉ tạo file `<TênComponent>.md` khi component đó đủ tách biệt để cần mô tả riêng (ranh giới, coupling, tần suất thay đổi — không chỉ vì `Architecture.md` dài, xem `CLAUDE.md` §5), không tách khi hệ thống còn đơn giản.
+- `04_Checklists/`, `02_AI_Skills/`, `03_Prompt_Library/` khác 3 mục trên: đây là kiến thức **chung cho mọi project** (không gắn riêng 1 công nghệ/domain/project cụ thể), nên có 1 bộ khung tối thiểu (baseline) có sẵn từ khi tạo framework — không áp dụng cơ chế lazy-per-project như `01_Tech_Knowledge/`/`Domain/`/`Architecture/`. Rule "không tạo sẵn nếu chưa có nhu cầu thực tế" chỉ áp dụng khi **mở rộng thêm** checklist/skill/prompt mới cho 1 domain CHƯA có trong baseline (VD checklist riêng cho mobile/desktop) — không dùng để đòi bằng chứng nhu cầu ngược lại cho từng file đã có sẵn trong baseline.
 
 ## Khi nào cập nhật gì
 Bảng đầy đủ "sự việc → cập nhật file nào": xem `CLAUDE.md` §5 ở gốc project — đây là nguồn duy nhất, không lặp lại ở đây để tránh 2 bản trôi lệch nhau.
