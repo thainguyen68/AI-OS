@@ -92,7 +92,13 @@ node AI-OS/06_Tooling/rename_agent_file.js
 node AI-OS/06_Tooling/rename_agent_file.js --apply
 ```
 
-Mặc định `--from CLAUDE.md --to AGENTS.md` — đổi bằng `--from`/`--to` nếu dùng tool khác (giá trị theo sau `--from`/`--to`/`--repo` mà lại trông như 1 cờ khác, VD gõ nhầm `--to --apply`, sẽ bị chặn với lỗi rõ ràng — không âm thầm chạy sai). Quét sống toàn bộ `.md` trong repo mỗi lần chạy (không dựa vào danh sách ghi sẵn nào cả) nên không thể lệch — nếu cả 2 file (`--from` và `--to`) cùng tồn tại (VD chủ ý dùng song song 2 tool), tool dừng lại không tự sửa gì, để tự kiểm tra tay.
+Mặc định `--from CLAUDE.md --to AGENTS.md` — đổi bằng `--from`/`--to` nếu dùng tool khác. `--from`/`--to` chỉ nhận tên file trần ở gốc repo (VD `AGENTS.md`, `.cursorrules`) — giá trị chứa `/`, `\`, hoặc `..` (path traversal, VD lỡ gõ `--to ../AGENTS.md` sẽ di chuyển file ra ngoài repo) hoặc trông như 1 cờ khác (VD gõ nhầm `--to --apply`) đều bị chặn với lỗi rõ ràng — không âm thầm chạy sai. Quét sống toàn bộ `.md` trong repo mỗi lần chạy (không dựa vào danh sách ghi sẵn nào cả) nên không thể lệch — nếu cả 2 file (`--from` và `--to`) cùng tồn tại (VD chủ ý dùng song song 2 tool), tool dừng lại không tự sửa gì, để tự kiểm tra tay.
+
+**An toàn khi ghi lỗi giữa chừng (hết dĩa, quyền, process bị dừng):** với `--apply`, tool ghi nội dung mới ra file tạm cạnh mỗi file thật trước (`<file>.rename_agent_tmp`) — nếu ghi tạm lỗi ở bất kỳ file nào, huỷ toàn bộ và dọn sạch file tạm đã tạo, **không có file thật nào bị sửa nửa vời**. Chỉ khi mọi file tạm đã ghi xong hết, tool mới "swap" nhanh (rename — atomic) từng file tạm vào đúng vị trí file thật, và đổi tên file gốc (`CLAUDE.md` → `AGENTS.md`) sau cùng.
+
+Vòng lặp swap này (nhiều phép `rename` liên tiếp) không phải 1 giao dịch atomic *duy nhất* — filesystem thường không có transaction bắc cầu nhiều file (trừ vài cơ chế đặc thù OS như Transactional NTFS đã bị deprecated, không đáng đánh đổi thêm độ phức tạp cho 1 tool chạy hiếm). Nếu bị kill đúng lúc đang swap, tối đa chỉ để lại vài file `.rename_agent_tmp` chưa kịp swap (không file nào bị ghi nửa vời, không mất nội dung) — **mỗi lần chạy, tool tự quét và tự hoàn tất mọi file `.rename_agent_tmp` sót lại từ lần trước trước khi làm việc khác**, không cần bạn can thiệp tay.
+
+**Xác minh trước khi tự hoàn tất, tránh ghi đè sửa đổi thật của người khác:** mỗi file tạm kèm 1 manifest `<file>.rename_agent_tmp.json` ghi lại hash nội dung GỐC lúc file tạm được tạo. Nếu giữa 2 lần chạy có ai đó tự sửa trực tiếp file gốc (VD dev sửa nội dung nghiệp vụ trong lúc chờ), hash hiện tại sẽ khác hash đã lưu — tool phát hiện ra, **dừng ngay, không tự ghi đè**, để lại file tạm + manifest cho bạn tự so sánh và xử lý tay. Không có manifest kèm theo (VD sót lại từ bản cũ trước khi có cơ chế này) cũng bị coi là chưa xác minh được và xử lý như trên — an toàn hơn là tin nhầm.
 
 ## Loại 1 (auto-diff API.md/Database.md với code thật)
 

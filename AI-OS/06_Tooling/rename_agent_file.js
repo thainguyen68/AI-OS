@@ -18,6 +18,7 @@
  */
 const fs = require("fs");
 const path = require("path");
+const crypto = require("crypto");
 const { execSync } = require("child_process");
 
 const IGNORE_DIRS = new Set([".git", "node_modules", "target", "dist", "build", "out", ".idea", ".vscode"]);
@@ -39,12 +40,29 @@ function requireFlagValue(argv, idx, flagName) {
   return val;
 }
 
+// --from/--to phải là TÊN FILE trần ở gốc repo (VD "CLAUDE.md", "AGENTS.md", ".cursorrules") — không
+// cho phép chứa "/" hoặc "\" (path separator, kể cả kiểu Windows) hoặc là "." / "..". path.basename(name)
+// khác chính name nghĩa là name có thư mục/traversal trong đó (VD "../AGENTS.md", "sub/x.md",
+// "C:\Windows\x.md") — không có kiểm tra này, path.join(repo, name) rồi fs.renameSync có thể di
+// chuyển file RA NGOÀI repo (đã tái hiện được thật trong sandbox: "--to ../AGENTS.md --apply" di
+// chuyển CLAUDE.md ra thư mục cha).
+function requireSafeBasename(value, flagName) {
+  const isSafe = value.length > 0 && value !== "." && value !== ".." && path.basename(value) === value;
+  if (!isSafe) {
+    console.error(
+      `Lỗi: "${flagName}" phải là tên file trần ở gốc repo (VD "AGENTS.md"), không được chứa "/", "\\", hoặc là "..". Nhận được: "${value}"`
+    );
+    process.exit(1);
+  }
+  return value;
+}
+
 function parseArgs(argv) {
   const args = { from: "CLAUDE.md", to: "AGENTS.md", repo: null, apply: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === "--from") args.from = requireFlagValue(argv, ++i, "--from");
-    else if (a === "--to") args.to = requireFlagValue(argv, ++i, "--to");
+    if (a === "--from") args.from = requireSafeBasename(requireFlagValue(argv, ++i, "--from"), "--from");
+    else if (a === "--to") args.to = requireSafeBasename(requireFlagValue(argv, ++i, "--to"), "--to");
     else if (a === "--repo") args.repo = requireFlagValue(argv, ++i, "--repo");
     else if (a === "--apply") args.apply = true;
     else if (a === "--dry") continue; // giữ lại cho tương thích cũ — mặc định giờ đã là dry-run
@@ -81,9 +99,169 @@ function escapeRegExp(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+function hashContent(content) {
+  return crypto.createHash("sha1").update(content).digest("hex");
+}
+
+const TEMP_SUFFIX = ".rename_agent_tmp";
+const MANIFEST_SUFFIX = ".rename_agent_tmp.json";
+
+function findStaleTempFiles(dir) {
+  const out = [];
+  const stack = [dir];
+  while (stack.length) {
+    const cur = stack.pop();
+    if (!fs.existsSync(cur)) continue;
+    for (const e of fs.readdirSync(cur, { withFileTypes: true })) {
+      if (e.isDirectory() && IGNORE_DIRS.has(e.name)) continue;
+      const full = path.join(cur, e.name);
+      if (e.isDirectory()) stack.push(full);
+      else if (e.isFile() && e.name.endsWith(TEMP_SUFFIX) && !e.name.endsWith(MANIFEST_SUFFIX)) out.push(full);
+    }
+  }
+  return out;
+}
+
+// Neu 1 lan chay --apply truoc bi ngat giua vong lap swap (kill process, mat dien...), co the con
+// sot lai file "*.rename_agent_tmp" da ghi xong noi dung moi nhung chua duoc rename vao vi tri thuc
+// (xem main() buoc 3). Truoc khi tu hoan tat, PHAI xac minh file goc chua bi doi gi ke tu luc file
+// tam duoc tao — vi giua 2 lan chay, 1 dev co the da tu sua truc tiep file goc do (VD sua noi dung
+// nghiep vu) — neu khong xac minh, resume se am tham GHI DE mat sua doi that cua dev. Xac minh bang
+// hash noi dung goc luu san trong manifest "<file>.rename_agent_tmp.json" tu luc tao file tam
+// (xem writeTempFiles) — so voi hash noi dung THAT SU hien tai cua file goc.
+function resumeStaleTempFiles(repo, apply) {
+  const staleTemps = findStaleTempFiles(repo);
+  if (staleTemps.length === 0) return { pending: 0, conflicts: 0 };
+
+  const entries = staleTemps.map((tmp) => {
+    const real = tmp.slice(0, -TEMP_SUFFIX.length);
+    const manifestPath = tmp + ".json";
+    let originalHash = null;
+    let manifestError = null;
+    if (!fs.existsSync(manifestPath)) {
+      manifestError = "không tìm thấy manifest kèm theo (có thể tạo bởi bản cũ trước khi có cơ chế xác minh này)";
+    } else {
+      try {
+        originalHash = JSON.parse(fs.readFileSync(manifestPath, "utf8")).originalHash;
+      } catch (e) {
+        manifestError = "manifest kèm theo lỗi/không đọc được";
+      }
+    }
+    return { tmp, real, manifestPath, originalHash, manifestError };
+  });
+
+  console.log(`Phát hiện ${entries.length} file "${TEMP_SUFFIX}" sót lại (nghi từ 1 lần --apply trước bị ngắt giữa đường):`);
+
+  const conflicts = [];
+  const safeToSwap = [];
+  const alreadyDone = [];
+  for (const e of entries) {
+    const label = path.relative(repo, e.real).replace(/\\/g, "/");
+    if (e.manifestError) {
+      conflicts.push({ ...e, label, reason: `${e.manifestError} — không xác minh được file gốc có bị đổi không` });
+      continue;
+    }
+    const currentContent = fs.existsSync(e.real) ? fs.readFileSync(e.real, "utf8") : null;
+    const currentHash = currentContent === null ? null : hashContent(currentContent);
+    if (currentHash === e.originalHash) {
+      safeToSwap.push({ ...e, label });
+      console.log(`  [an toàn] ${label} — nội dung gốc chưa đổi từ lúc tạo file tạm`);
+    } else if (currentHash === hashContent(fs.readFileSync(e.tmp, "utf8"))) {
+      alreadyDone.push({ ...e, label });
+      console.log(`  [đã xong] ${label} — nội dung hiện tại đã khớp kết quả mong đợi, chỉ cần dọn file tạm`);
+    } else {
+      conflicts.push({
+        ...e,
+        label,
+        reason: "nội dung đã bị sửa sau khi tạo file tạm (khác cả bản gốc lúc đó và bản kết quả dự kiến) — có thể do 1 dev đã tự sửa trực tiếp file này",
+      });
+    }
+  }
+
+  if (conflicts.length > 0) {
+    console.log("");
+    console.log(`⚠ ${conflicts.length} file có xung đột — KHÔNG tự hoàn tất, cần tự kiểm tra tay:`);
+    for (const c of conflicts) {
+      console.log(`  ${c.label}: ${c.reason}`);
+      console.log(
+        `    File tạm: ${path.relative(repo, c.tmp).replace(/\\/g, "/")} — tự so sánh với file thật rồi xoá tay (cả file tạm và manifest .json kèm theo) sau khi xử lý xong.`
+      );
+    }
+    if (apply) {
+      console.log("");
+      console.log("DỪNG: có xung đột chưa xử lý — không tự động làm gì thêm (kể cả các file an toàn khác) để tránh nhầm lẫn.");
+      process.exit(1);
+    }
+  } else if (!apply) {
+    console.log("(Sẽ tự hoàn tất khi chạy lại kèm --apply.)");
+  }
+  console.log("");
+
+  if (apply) {
+    for (const e of safeToSwap) {
+      fs.renameSync(e.tmp, e.real);
+      try {
+        fs.unlinkSync(e.manifestPath);
+      } catch (cleanupErr) {
+        // bo qua
+      }
+    }
+    for (const e of alreadyDone) {
+      try {
+        fs.unlinkSync(e.tmp);
+      } catch (cleanupErr) {
+        // bo qua
+      }
+      try {
+        fs.unlinkSync(e.manifestPath);
+      } catch (cleanupErr) {
+        // bo qua
+      }
+    }
+  }
+
+  return { pending: entries.length, conflicts: conflicts.length };
+}
+
+// Ghi noi dung moi ra 1 file tam CANH file thuc (cung thu muc -> rename sau la atomic tren ca
+// POSIX/Windows), chua dong gi vao file thuc. Kem theo 1 manifest ghi lai hash noi dung GOC (truoc
+// khi doi) — de resumeStaleTempFiles() xac minh duoc file goc co bi doi gi sau do khong, tranh ghi
+// de nham sua doi thuc su cua dev khi resume o lan chay sau. Neu ghi tam bi loi o file nao (het dia,
+// quyen...), don sach moi file tam (+ manifest) da tao truoc do va bao loi ro — dam bao KHONG co
+// file thuc nao bi dung tay vao khi buoc nay that bai, khong de repo o trang thai "nua cu nua moi".
+function writeTempFiles(planned) {
+  const tempPaths = [];
+  try {
+    for (const p of planned) {
+      const tmp = p.file + TEMP_SUFFIX;
+      const manifestPath = tmp + ".json";
+      fs.writeFileSync(tmp, p.newContent, "utf8");
+      fs.writeFileSync(manifestPath, JSON.stringify({ originalHash: hashContent(p.oldContent) }), "utf8");
+      tempPaths.push({ tmp, manifestPath, real: p.file });
+    }
+  } catch (e) {
+    for (const { tmp, manifestPath } of tempPaths) {
+      try {
+        fs.unlinkSync(tmp);
+      } catch (cleanupErr) {
+        // bo qua - don duoc bao nhieu hay bao nhieu, khong de loi don rac che mat loi goc
+      }
+      try {
+        fs.unlinkSync(manifestPath);
+      } catch (cleanupErr) {
+        // bo qua
+      }
+    }
+    console.error(`Lỗi khi ghi nội dung tạm — ĐÃ HUỶ TOÀN BỘ, không có file thật nào bị sửa: ${e.message}`);
+    process.exit(1);
+  }
+  return tempPaths;
+}
+
 function main() {
   const args = parseArgs(process.argv.slice(2));
   const repo = findRepoRoot(args.repo);
+  resumeStaleTempFiles(repo, args.apply);
   const fromPath = path.join(repo, args.from);
   const toPath = path.join(repo, args.to);
 
@@ -99,23 +277,39 @@ function main() {
     );
     process.exit(1);
   }
-  if (rootFileExists && args.apply) {
-    fs.renameSync(fromPath, toPath);
-  }
 
+  // Buoc 1: quet + tinh truoc noi dung moi cho TOAN BO file — chua dong vao file thuc nao ca.
   const mdFiles = findMarkdownFiles(repo);
   const re = new RegExp(escapeRegExp(args.from), "g");
-  let filesEdited = 0;
-  let totalReplacements = 0;
+  const planned = [];
   for (const f of mdFiles) {
     const content = fs.readFileSync(f, "utf8");
     const matches = content.match(re);
     if (!matches) continue;
-    filesEdited++;
-    totalReplacements += matches.length;
-    console.log(`${args.apply ? "" : "[xem trước] "}${path.relative(repo, f).replace(/\\/g, "/")}: ${matches.length} chỗ`);
-    if (args.apply) {
-      fs.writeFileSync(f, content.replace(re, args.to), "utf8");
+    planned.push({ file: f, oldContent: content, newContent: content.replace(re, args.to), count: matches.length });
+  }
+  for (const p of planned) {
+    console.log(`${args.apply ? "" : "[xem trước] "}${path.relative(repo, p.file).replace(/\\/g, "/")}: ${p.count} chỗ`);
+  }
+  const filesEdited = planned.length;
+  const totalReplacements = planned.reduce((sum, p) => sum + p.count, 0);
+
+  if (args.apply) {
+    // Buoc 2: ghi het ra file tam + manifest (xem writeTempFiles) — huy toan bo neu co loi.
+    const tempPaths = writeTempFiles(planned);
+    // Buoc 3: swap nhanh tu file tam vao file thuc — moi rename deu la 1 phep atomic doc lap, cua so
+    // rui ro con lai chi la vong lap ngan nay, khong con phu thuoc toc do ghi noi dung nua.
+    for (const { tmp, manifestPath, real } of tempPaths) {
+      fs.renameSync(tmp, real);
+      try {
+        fs.unlinkSync(manifestPath);
+      } catch (cleanupErr) {
+        // bo qua
+      }
+    }
+    // Buoc 4: rename file goc SAU CUNG, chi sau khi moi noi dung .md da ghi xong toan bo.
+    if (rootFileExists) {
+      fs.renameSync(fromPath, toPath);
     }
   }
 
@@ -133,7 +327,17 @@ function main() {
   if (!args.apply) console.log("(Chỉ mới xem trước — chạy lại kèm --apply để áp dụng thật.)");
 }
 
-module.exports = { parseArgs, requireFlagValue, findRepoRoot, findMarkdownFiles, escapeRegExp };
+module.exports = {
+  parseArgs,
+  requireFlagValue,
+  requireSafeBasename,
+  findRepoRoot,
+  findMarkdownFiles,
+  findStaleTempFiles,
+  resumeStaleTempFiles,
+  escapeRegExp,
+  hashContent,
+};
 
 if (require.main === module) {
   main();
