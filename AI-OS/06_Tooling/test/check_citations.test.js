@@ -8,6 +8,7 @@ const { execFileSync } = require("child_process");
 const {
   parseArgs,
   parseRanges,
+  MAX_CITATION_LINES,
   extractCitations,
   resolveSourcePath,
   hashOfLines,
@@ -50,6 +51,16 @@ test("parseRanges: 1 range lien tuc", () => {
 
 test("parseRanges: nhieu range + dong don cach nhau dau phay", () => {
   assert.deepEqual(parseRanges("12-14,20,30-31"), [12, 13, 14, 20, 30, 31]);
+});
+
+test("parseRanges: chan range dao, so khong hop le va range qua lon truoc khi cap phat mang", () => {
+  for (const ranges of ["3-1", "0", "9007199254740992", `1-${MAX_CITATION_LINES + 1}`, "1-6000,7000-12000"]) {
+    assert.throws(
+      () => parseRanges(ranges),
+      (err) => err.code === "INVALID_RANGE",
+      `ranges ${ranges} phai bi chan`
+    );
+  }
 });
 
 test("extractCitations: bat dung ca dang file:line va file:start-end trong 1 dong", () => {
@@ -203,6 +214,53 @@ test("resolveSourcePath: 2 file cung hau to -> ambiguous", () => {
   });
 });
 
+test("resolveSourcePath + checkCitation: citation khong duoc thoat khoi repo", () => {
+  withTempRepo((repo) => {
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), "aios-citation-outside-"));
+    try {
+      fs.writeFileSync(path.join(outside, "secret.txt"), "khong duoc doc\n", "utf8");
+      // repo va outside deu la con truc tiep cua temp; src/../.. se thoat repo mot cap.
+      const sourcePath = `src/../../${path.basename(outside)}/secret.txt`;
+      const resolution = resolveSourcePath(repo, sourcePath);
+      assert.equal(resolution.status, "outside_repo");
+      assert.equal(hashOfLines(repo, sourcePath, "1"), null);
+
+      const citation = { relMdPath: "AI-OS/Project/Business.md", mdLine: 1, sourcePath, ranges: "1" };
+      const result = checkCitation(repo, citation, {});
+      assert.equal(result.status, "OUTSIDE_REPO");
+      assert.equal(result.currentHash, undefined);
+      assert.equal(applyRecord({}, [result]), 0);
+    } finally {
+      fs.rmSync(outside, { recursive: true, force: true });
+    }
+  });
+});
+
+test("resolveSourcePath: symlink trong repo tro ra ngoai cung bi chan", (t) => {
+  withTempRepo((repo) => {
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), "aios-citation-symlink-"));
+    try {
+      const outsideFile = path.join(outside, "secret.txt");
+      const linkPath = path.join(repo, "src", "Linked.java");
+      fs.writeFileSync(outsideFile, "khong duoc doc\n", "utf8");
+      fs.mkdirSync(path.dirname(linkPath), { recursive: true });
+      try {
+        fs.symlinkSync(outsideFile, linkPath, "file");
+      } catch (err) {
+        if (err.code === "EPERM" || err.code === "EACCES") {
+          t.skip("host khong cho tao symlink");
+          return;
+        }
+        throw err;
+      }
+
+      assert.equal(resolveSourcePath(repo, "src/Linked.java").status, "outside_repo");
+    } finally {
+      fs.rmSync(outside, { recursive: true, force: true });
+    }
+  });
+});
+
 test("hashOfLines: dong trong pham vi -> outOfRange=false, hash on dinh giua 2 lan goi", () => {
   withTempRepo((repo) => {
     writeFile(repo, "src/Foo.java", "line1\nline2\nline3\n");
@@ -228,6 +286,28 @@ test("hashOfLines: file khong ton tai -> null", () => {
   withTempRepo((repo) => {
     const r = hashOfLines(repo, "src/KhongTonTai.java", "1");
     assert.equal(r, null);
+  });
+});
+
+test("checkCitation: source la thu muc thi UNRESOLVED, khong crash", () => {
+  withTempRepo((repo) => {
+    fs.mkdirSync(path.join(repo, "src", "Foo.java"), { recursive: true });
+    const citation = { relMdPath: "AI-OS/Project/Business.md", mdLine: 1, sourcePath: "src/Foo.java", ranges: "1" };
+    assert.equal(hashOfLines(repo, citation.sourcePath, citation.ranges), null);
+    assert.equal(checkCitation(repo, citation, {}).status, "UNRESOLVED");
+  });
+});
+
+test("checkCitation: range khong hop le -> INVALID_RANGE va khong duoc record", () => {
+  withTempRepo((repo) => {
+    writeFile(repo, "src/Foo.java", "line1\nline2\nline3\n");
+    const citation = { relMdPath: "AI-OS/Project/Business.md", mdLine: 1, sourcePath: "src/Foo.java", ranges: "3-1" };
+    assert.throws(() => hashOfLines(repo, citation.sourcePath, citation.ranges), (err) => err.code === "INVALID_RANGE");
+
+    const result = checkCitation(repo, citation, {});
+    assert.equal(result.status, "INVALID_RANGE");
+    assert.equal(result.currentHash, undefined);
+    assert.equal(applyRecord({}, [result]), 0);
   });
 });
 
@@ -414,11 +494,20 @@ test("loadBaseline: file khong ton tai -> object rong", () => {
   });
 });
 
-test("loadBaseline: JSON hong -> object rong, khong throw", () => {
+test("loadBaseline: JSON hong -> fail closed, khong coi nhu baseline rong", () => {
   withTempRepo((repo) => {
     const p = writeFile(repo, "broken.json", "{ khong phai json hop le");
-    const r = loadBaseline(p);
-    assert.deepEqual(r, {});
+    assert.throws(() => loadBaseline(p), (err) => err.code === "INVALID_BASELINE" && /JSON bị hỏng/.test(err.message));
+  });
+});
+
+test("loadBaseline: sai shape -> fail closed", () => {
+  withTempRepo((repo) => {
+    const p = writeFile(repo, "broken-shape.json", JSON.stringify({ citation: { recordedAt: 123 } }));
+    assert.throws(() => loadBaseline(p), (err) => err.code === "INVALID_BASELINE" && /entry/.test(err.message));
+
+    const scalar = writeFile(repo, "broken-root.json", "[]");
+    assert.throws(() => loadBaseline(scalar), (err) => err.code === "INVALID_BASELINE" && /root/.test(err.message));
   });
 });
 
@@ -429,6 +518,7 @@ test("saveBaseline + loadBaseline: round-trip giu nguyen du lieu, tu tao thu muc
     saveBaseline(p, data);
     const loaded = loadBaseline(p);
     assert.deepEqual(loaded, data);
+    assert.deepEqual(fs.readdirSync(path.dirname(p)).filter((name) => name.startsWith("baseline.json.tmp-")), []);
   });
 });
 
@@ -465,6 +555,17 @@ test("applyRecord: result khong co currentHash (VD UNRESOLVED) -> bo qua, khong 
   const results = [{ relMdPath: "a.md", mdLine: 1, sourcePath: "src/Foo.java", ranges: "1", currentHash: undefined }];
   const changed = applyRecord(baseline, results);
   assert.equal(changed, 0);
+  assert.deepEqual(baseline, {});
+});
+
+test("applyRecord: status khong an toan khong duoc record ke ca neu result bi gan nham currentHash", () => {
+  const baseline = {};
+  const results = [
+    { relMdPath: "a.md", mdLine: 1, sourcePath: "src/A.java", ranges: "1", status: "INVALID_RANGE", currentHash: "bad-a" },
+    { relMdPath: "a.md", mdLine: 2, sourcePath: "src/B.java", ranges: "1", status: "OUTSIDE_REPO", currentHash: "bad-b" },
+    { relMdPath: "a.md", mdLine: 3, sourcePath: "src/C.java", ranges: "1", status: "OUT_OF_RANGE", currentHash: "bad-c" },
+  ];
+  assert.equal(applyRecord(baseline, results), 0);
   assert.deepEqual(baseline, {});
 });
 
@@ -579,6 +680,36 @@ test("CLI thuc: --strict exit code 1 khi co OUT_OF_RANGE, exit code 0 khi da sac
   });
 });
 
+test("CLI thuc: INVALID_RANGE duoc tra ve trong JSON va bi --strict chan", () => {
+  withTempRepo((repo) => {
+    writeFile(repo, "src/Foo.java", "line1\nline2\nline3\n");
+    writeFile(repo, "AI-OS/Project/Business.md", "Xem `src/Foo.java:3-1` de biet chi tiet.\n");
+
+    const parsed = JSON.parse(execFileSync("node", [CLI_PATH, "--repo", repo, "--json"], { encoding: "utf8" }));
+    assert.equal(parsed.summary.invalidRange, 1);
+    assert.equal(parsed.results[0].status, "INVALID_RANGE");
+
+    assert.throws(
+      () => execFileSync("node", [CLI_PATH, "--repo", repo, "--strict"], { encoding: "utf8", stdio: "pipe" }),
+      (err) => err.status === 1
+    );
+  });
+});
+
+test("CLI thuc: baseline hong fail closed, ke ca --files khong trung citation, va khong bi --record ghi de", () => {
+  withTempRepo((repo) => {
+    writeFile(repo, "src/Foo.java", "line1\n");
+    writeFile(repo, "AI-OS/Project/Business.md", "Xem `src/Foo.java:1` de biet chi tiet.\n");
+    const baselinePath = writeFile(repo, "AI-OS/Project/.citation_baseline.json", "{ broken baseline");
+
+    assert.throws(
+      () => execFileSync("node", [CLI_PATH, "--repo", repo, "--files", "src/KhongLienQuan.java", "--record"], { encoding: "utf8", stdio: "pipe" }),
+      (err) => err.status === 1 && /Lỗi baseline/.test(String(err.stderr))
+    );
+    assert.equal(fs.readFileSync(baselinePath, "utf8"), "{ broken baseline");
+  });
+});
+
 test("CLI thuc: --record khong ghi de baseline cho STALE neu thieu --force-accept-stale; co flag nay moi ghi de", () => {
   withTempRepo((repo) => {
     writeFile(repo, "src/Foo.java", "line1\nline2\nline3\n");
@@ -626,5 +757,89 @@ test("CLI thuc: co <!-- citation-id --> thi chen dong phia tren trong .md khong 
 
     const parsed = JSON.parse(execFileSync("node", [CLI_PATH, "--repo", repo, "--json"], { encoding: "utf8" }));
     assert.equal(parsed.results[0].status, "OK"); // nho citation-id, khong bi "orphan" thanh NEW
+  });
+});
+
+test("CLI thuc: --dir luu baseline canh bo tai lieu duoc quet", () => {
+  withTempRepo((repo) => {
+    writeFile(repo, "src/Foo.java", "line1\nline2\n");
+    writeFile(
+      repo,
+      ".ai-os-core/AI-OS/Project/Business.md",
+      "Xem `src/Foo.java:2` de biet chi tiet.\n"
+    );
+
+    execFileSync("node", [CLI_PATH, "--repo", repo, "--dir", ".ai-os-core/AI-OS/Project", "--record"], {
+      encoding: "utf8",
+    });
+
+    assert.equal(fs.existsSync(path.join(repo, ".ai-os-core", "AI-OS", "Project", ".citation_baseline.json")), true);
+    assert.equal(fs.existsSync(path.join(repo, "AI-OS", "Project", ".citation_baseline.json")), false);
+  });
+});
+
+test("CLI thuc: --dir khong duoc thoat khoi repo, ke ca khi dung --record", () => {
+  withTempRepo((repo) => {
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), "aios-outside-"));
+    try {
+      const assertOutsideDirBlocked = (dir) => {
+        assert.throws(
+          () => {
+            execFileSync("node", [CLI_PATH, "--repo", repo, "--dir", dir, "--record"], {
+              encoding: "utf8",
+              stdio: "pipe",
+            });
+          },
+          (err) => err.status === 1 && /--dir ph\u1ea3i n\u1eb1m trong repo/.test(err.stderr)
+        );
+      };
+
+      assertOutsideDirBlocked(outside);
+      const relativeOutside = path.relative(repo, outside);
+      assertOutsideDirBlocked(relativeOutside);
+      assert.equal(fs.existsSync(path.join(outside, ".citation_baseline.json")), false);
+    } finally {
+      fs.rmSync(outside, { recursive: true, force: true });
+    }
+  });
+});
+
+test("CLI thuc: --dir symlink/junction tro ra ngoai repo bi chan", (t) => {
+  withTempRepo((repo) => {
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), "aios-dir-outside-"));
+    const linkedDir = path.join(repo, "AI-OS", "LinkedProject");
+    try {
+      fs.mkdirSync(path.dirname(linkedDir), { recursive: true });
+      try {
+        fs.symlinkSync(outside, linkedDir, process.platform === "win32" ? "junction" : "dir");
+      } catch (err) {
+        if (err.code === "EPERM" || err.code === "EACCES") {
+          t.skip("host khong cho tao symlink/junction");
+          return;
+        }
+        throw err;
+      }
+
+      assert.throws(
+        () => execFileSync("node", [CLI_PATH, "--repo", repo, "--dir", "AI-OS/LinkedProject", "--record"], {
+          encoding: "utf8",
+          stdio: "pipe",
+        }),
+        (err) => err.status === 1 && /--dir phải nằm trong repo/.test(String(err.stderr))
+      );
+      assert.equal(fs.existsSync(path.join(outside, ".citation_baseline.json")), false);
+
+      // Child chua ton tai: neu tool tu mkdir, junction ancestor se dan baseline ra ngoai repo.
+      assert.throws(
+        () => execFileSync("node", [CLI_PATH, "--repo", repo, "--dir", "AI-OS/LinkedProject/missing", "--record"], {
+          encoding: "utf8",
+          stdio: "pipe",
+        }),
+        (err) => err.status === 1 && /--dir phải là thư mục đã tồn tại/.test(String(err.stderr))
+      );
+      assert.equal(fs.existsSync(path.join(outside, "missing", ".citation_baseline.json")), false);
+    } finally {
+      fs.rmSync(outside, { recursive: true, force: true });
+    }
   });
 });

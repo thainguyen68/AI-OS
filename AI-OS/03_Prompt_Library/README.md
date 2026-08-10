@@ -12,6 +12,6 @@ Prompt mẫu dựng sẵn (Role/Context/Task/Constraints/Output format — xem `
 | `Architecture.md` | `02_AI_Skills/Architecture_Review.md` |
 | `Interview.md` | `02_AI_Skills/Interview.md` |
 
-Chỉ 7 mẫu cho 12 skill là chủ ý — không tạo thêm mẫu riêng cho 3 skill review chuyên biệt (tránh trùng lặp với `Review.md`) hay cho `Docs_Drift_Check.md`/`Framework_Audit.md` (chạy script/đọc lại file, không cần mẫu prompt) — xem `00_Core/Knowledge_Management.md`.
+Chỉ 7 mẫu cho 13 skill là chủ ý — không tạo thêm mẫu riêng cho 3 skill review chuyên biệt (tránh trùng lặp với `Review.md`) hay cho `Docs_Drift_Check.md`/`Framework_Audit.md`/`Multi_App_Bootstrap.md` (chạy script/đọc lại file/setup kiến trúc, không cần mẫu prompt) — xem `00_Core/Knowledge_Management.md`.
 
 🔒 Chỉ mở rộng, không sửa khi đang làm task riêng của 1 project.

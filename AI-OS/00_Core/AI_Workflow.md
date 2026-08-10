@@ -37,7 +37,7 @@ Nguyên tắc xuyên suốt: không nhảy vào code khi requirement còn mơ h�
 
 ## 8. Docs
 - Cập nhật tài liệu project bị ảnh hưởng theo đúng bảng ở `CLAUDE.md` §5 (`API.md`, `Database.md`, `Business.md`/`Domain/*.md`, `Glossary.md`, `Architecture.md`, `Coding_Convention.md`).
-- Nếu vừa sửa 1 file source: chạy `node AI-OS/06_Tooling/check_citations.js --files <file vừa sửa>` để phát hiện citation `file:line` bị lệch (xem `02_AI_Skills/Docs_Drift_Check.md`).
+- Nếu vừa sửa 1 file source: chạy `node AI-OS/06_Tooling/check_citations.js --files <file vừa sửa>` để phát hiện citation `file:line` bị lệch trong setup 1-app. Setup multi-app dùng command Local/Shared theo citation-owner ở `02_AI_Skills/Docs_Drift_Check.md` và `Multi_App_Bootstrap.md`.
 - Quyết định kỹ thuật đáng chú ý phát sinh trong task (chọn lib, đổi pattern/convention/kiến trúc...) → ghi vào `Decision_Log.md`.
 
 ## 9. Merge

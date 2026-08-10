@@ -2,7 +2,24 @@
 
 > Làm theo đúng thứ tự dưới đây — không cần biết AI-OS là gì, chỉ cần gõ đúng lệnh.
 
-**Yêu cầu:** máy đã cài Node.js (dùng cho tool ở `AI-OS/06_Tooling/`, cần cho mọi session sau này, không chỉ lúc cài). Có git thì tốt hơn (không bắt buộc).
+**Yêu cầu:** máy đã cài Node.js (dùng cho tool ở `AI-OS/06_Tooling/`, cần cho mọi session sau này, không chỉ lúc cài). Có git thì tốt hơn (không bắt buộc) — **trừ khi theo luồng nhiều app ở dưới** (dùng git submodule), lúc đó bắt buộc phải có git.
+
+**Trước khi bắt đầu — chọn đúng luồng:**
+
+- **Project của bạn là 1 app/repo duy nhất** → làm theo Bước 1-6 dưới đây.
+- **Nhiều app nhưng gộp được vào 1 git repo** (monorepo, nhiều thư mục con) → cũng làm theo Bước 1-6 bình thường — phần dùng chung chỉ là 1 thư mục con, không cần gì thêm.
+
+## ⚠️⚠️ Nhiều app, mỗi app 1 repo riêng thật (Backend, Frontend, Mobile, Queue worker...)?
+
+Nếu các app đó **chia sẻ chung** business rule/database schema/API contract/thuật ngữ nghiệp vụ → đọc kỹ trước:
+
+### `AI-OS/02_AI_Skills/Multi_App_Bootstrap.md`
+
+**KHÔNG** làm Bước 1-6 dưới đây cho phần dùng chung đó (phần riêng của từng app vẫn theo Bước 1-6 bình thường).
+
+**Đây không phải "đọc thêm 1 file rồi xong".** Luồng này bắt đầu bằng việc **tạo 1 repo mới hoàn toàn** ("AI-OS Core"), chọn 1 repo làm **"citation-owner"** (nguồn duy nhất được phép có source cho citation Shared), dựng protected branch có PR/review bắt buộc, rồi mới add từng app vào bằng git submodule — là **1 lần setup kiến trúc liên-team**, không phải việc 1 người làm xong trong 1 session.
+
+*(App đã tự bootstrap 1-app từ trước, đã có `AI-OS/` riêng, vẫn áp dụng được — skill có sẵn hướng dẫn migrate vào, không cần làm lại từ đầu.)*
 
 ## Bước 1 — Copy `CLAUDE.md` + `AI-OS/` vào gốc project
 
@@ -60,7 +77,11 @@ AI chỉ suy được rule từ code/test, không suy được **lý do nghiệp
 
 ## Bước 5 — Từ đây làm việc bình thường
 
-Mọi task sau (thêm feature, review, sửa bug, đổi schema...) tự áp dụng đúng luật trong file/rule instruction đang dùng (`CLAUDE.md`, `AGENTS.md`, `.cursorrules`, hoặc `.cursor/rules/*.mdc` — tuỳ Bước 2) — chọn skill theo §4, cập nhật đúng file theo bảng §5. `AI-OS/00_Core` → `06_Tooling` là BASE dùng chung, không tự sửa khi làm task riêng của project này — chỉ sửa ở bản gốc `d:\Demo\AI\AI-OS` rồi copy lại nếu muốn cải tiến dùng chung cho các project khác.
+Mọi task sau (thêm feature, review, sửa bug, đổi schema...) tự áp dụng đúng luật trong file/rule instruction đang dùng (`CLAUDE.md`, `AGENTS.md`, `.cursorrules`, hoặc `.cursor/rules/*.mdc` — tuỳ Bước 2) — chọn skill theo §4, cập nhật đúng file theo bảng §5.
+
+Với nhiều app: đọc `Multi_App_Bootstrap.md` để biết đúng file nào ở **Core** (repo riêng dùng chung, add vào app qua git submodule `.ai-os-core/` — khác thư mục `00_Core`, đó chỉ là 1 phần BASE nằm y hệt bên trong nó) và file nào ở app; không tự suy từ tên thư mục. Sửa tài liệu Shared (Business/Domain/Database/API/Glossary) **không còn "làm bình thường" như Bước 1-6** — phải qua nhánh + Pull Request vào repo Core, tài liệu mới ở trạng thái `Draft` (chưa dùng làm contract) tới khi đúng reviewer xác nhận thành `Active`. Việc này khác hẳn "đóng góp BASE lên AI-OS gốc" (sửa 00_Core/Skills/Prompts dùng cho MỌI project khác, không riêng hệ thống này) — đóng góp BASE phải mở đúng bản clone AI-OS gốc thật, **không phải** `.ai-os-core/` trong app — xem mục riêng cuối `Multi_App_Bootstrap.md`.
+
+BASE là `AI-OS/00_Core`, `02_AI_Skills`–`06_Tooling`, cùng `01_Tech_Knowledge/README.md` + `_Template.md`; từng `<Tech>.md` là Local của app/project. Không tự sửa BASE khi làm task riêng; chỉ sửa ở repo AI-OS gốc qua nhánh riêng + Pull Request (`CLAUDE.md` §6). Core chỉ nhận BASE mới khi maintainer Core chủ động đưa vào qua PR.
 
 ## Bước 6 — Flow làm việc chung cho team
 
@@ -83,7 +104,13 @@ Review diễn ra **trước khi merge**, không phải trước khi dev được
 | Schema/migration/query | `AI-OS/Project/Database.md` | Backend/DB owner |
 | Business rule | `AI-OS/Project/Business.md` hoặc `Domain/*.md` | Domain owner / tech lead |
 | Kiến trúc/pattern giao tiếp | `Architecture.md` hoặc `Architecture/*.md` | Tech lead / architect |
-| BASE (`00_Core`–`06_Tooling`) | File BASE liên quan + test tooling nếu có | AI-OS maintainer |
+| BASE (`00_Core`, `02_AI_Skills`–`06_Tooling`, cùng khung `01_Tech_Knowledge`) | File BASE liên quan + test tooling nếu có | AI-OS maintainer |
+
+⚠️ Bảng trên áp dụng cho setup 1-app. Nếu dùng pattern nhiều app + AI-OS Core dùng chung (`Multi_App_Bootstrap.md`): `Business.md`/`Domain/**`/`API.md`/`Database.md`/`Glossary.md` và quyết định dùng chung cả hệ thống nằm ở repo Core riêng; profile, kiến trúc, convention, `<Tech>.md` và quyết định chỉ của một app nằm tại app đó.
+
+`main` của repo Core là **protected branch thật** (cấu hình trên GitHub/GitLab, chặn push thẳng ở mức hệ thống, không chỉ quy ước tự giác) — mọi sửa Shared qua nhánh riêng + Pull Request, và reviewer đổi theo loại nội dung: Business/Domain/Glossary → Domain owner/tech lead; `API.md` → **cả** Backend và Frontend API owner (khác setup 1-app chỉ cần 1 phía); `Database.md` → Backend/DB owner; PR đụng BASE/tooling trong Core → thêm AI-OS maintainer. Tài liệu Shared mới bắt đầu ở `status: Draft` (chưa dùng làm contract để code) — reviewer xác nhận đúng rồi mới đổi `Active` + ghi `last_review`, chỉ `Active` mới là source of truth. Mỗi lần sửa Shared cũng ghi 1 dòng vào `AI-OS/Project/CHANGELOG.md` **của Core** (khác `AI-OS/CHANGELOG.md` của BASE) — app đọc file này để biết Core vừa đổi gì trước khi quyết định pull.
+
+Mỗi dev sau khi pull app: kiểm tra `.ai-os-core` sạch + detached (2 lệnh phải không in gì) rồi mới `git submodule update --init --recursive --checkout` để checkout đúng SHA app đang ghim — không tự nâng version. Khi app quyết định nhận Core mới: **kiểm tra Core sạch/detached trước** (đứng trên `main`, `pull --ff-only`), **rồi mới tạo branch app mới**, rồi mới chạy `git submodule update --remote .ai-os-core`, rồi tạo app PR cập nhật con trỏ — đúng thứ tự này, đảo lại dễ sai. Xem mục "Cập nhật Core" trong skill đó để lấy đủ lệnh.
 
 Quy ước ngắn cho mọi người:
 
@@ -93,7 +120,11 @@ Quy ước ngắn cho mọi người:
 - **BASE**: dev đề xuất thay đổi, AI-OS maintainer review trước khi merge; không đưa rule chỉ đúng cho một feature/project vào BASE.
 - **Không bắt dev phải tự nhớ chạy lệnh sau từng file.** Khi AI sửa source, AI phải tự chạy `node AI-OS/06_Tooling/check_citations.js --files <file-vừa-sửa>` theo workflow. Nếu source được sửa tay hoặc bằng tool không tuân workflow này, dev chỉ cần quét **một lần trước khi tạo PR** bằng `node AI-OS/06_Tooling/check_citations.js`, rồi xử lý citation bị báo và commit tài liệu/baseline liên quan cùng PR.
 
+  Với nhiều app, dùng tool từ Core nhưng giữ đúng phạm vi: mọi app quét **Local** bằng `node .ai-os-core/AI-OS/06_Tooling/check_citations.js --repo . --dir AI-OS/Project` (thêm `--files <file-vừa-sửa>` khi quét sau một file). Chỉ **citation-owner repo** (đã ghi trong `.ai-os-core/AI-OS/Project/Decision_Log.md`) mới được quét **Shared** — dùng lệnh tương tự nhưng `--dir .ai-os-core/AI-OS/Project` — rồi chạy thêm `--record` (**lệnh riêng, sau khi đã xem kết quả check**, không phải 1 lệnh làm hết cả 2 việc). Record Shared chỉ làm khi `.ai-os-core` đang ở nhánh Core riêng (không phải detached ở `main`), và chỉ sau khi source ở app owner đã commit ở head cuối cùng của app PR — merge app source trước, Core PR sau. Citation Shared dùng path tương đối từ gốc owner app (VD `src/...`); tool không tự xác minh owner nên Core protected branch + reviewer phải kiểm tra quy ước này. Baseline Local commit cùng PR app; baseline Shared commit cùng Core PR, không commit vào app PR.
+
 ### Ý nghĩa lệnh quét citation trước PR
+
+Các lệnh ví dụ dưới đây là cho setup 1-app. Với multi-app, giữ nguyên status/cách xử lý nhưng thay command theo hai phạm vi Local/Shared ở trên; đặc biệt chỉ owner mới dùng `--record` với `--dir .ai-os-core/AI-OS/Project`.
 
 ```bash
 node AI-OS/06_Tooling/check_citations.js
@@ -106,6 +137,8 @@ Lệnh này quét mọi citation dạng `` `path/to/File.java:12-34` `` trong `A
 | Status | Nghĩa là gì | Cách xử lý trước PR |
 |---|---|---|
 | `STALE` | File và dòng vẫn tồn tại, nhưng nội dung đoạn code khác với lúc ghi baseline. | Đọc lại code và rule trong Markdown. Nếu rule sai, viết lại/xoá rule và chỉnh citation. Nếu rule vẫn đúng, giữ citation rồi chạy `node AI-OS/06_Tooling/check_citations.js --record --force-accept-stale` để **chủ động** chấp nhận nội dung mới làm mốc. |
+| `INVALID_RANGE` | Range citation bị đảo, không phải số an toàn, hoặc dài quá 10.000 dòng. | Sửa citation thành các số dòng nguyên dương, tăng dần và chỉ trỏ vùng evidence ngắn. Không dùng `--record` để bỏ qua lỗi này. |
+| `OUTSIDE_REPO` | Path citation đi ra ngoài repo hiện tại, kể cả qua symlink/junction. | Sửa path để trỏ source trong repo; với tài liệu Shared, chạy từ repo owner đã được chọn. Không dùng `--record` để bỏ qua lỗi này. |
 | `OUT_OF_RANGE` | Số dòng citation không còn tồn tại, thường do source bị chèn/xoá dòng. | Tìm đúng đoạn code mới, sửa số dòng trong citation. Nếu rule không còn tồn tại, xoá hoặc viết lại rule. Citation sau khi sửa thường là `NEW`; xác nhận xong thì chạy `node AI-OS/06_Tooling/check_citations.js --record`. |
 | `UNRESOLVED` | Không tìm thấy file được trích; file có thể đã bị xoá hoặc đổi tên. | Sửa citation sang path file mới. Nếu logic đã bị xoá, xoá/viết lại rule đang dựa vào nó. Xác nhận citation mới rồi chạy `node AI-OS/06_Tooling/check_citations.js --record`. |
 | `AMBIGUOUS` | Có từ hai file trở lên khớp với path ngắn trong citation. | Đổi citation thành path đầy đủ/đủ khác biệt để tool chỉ tìm được đúng một file, rồi chạy lại check và `node AI-OS/06_Tooling/check_citations.js --record` nếu thành `NEW`. |
@@ -117,4 +150,4 @@ Với `NEW` đã xác nhận đúng, chạy:
   node AI-OS/06_Tooling/check_citations.js --record
   ```
 
-  Lệnh này lưu hash ("ảnh chụp" nội dung) hiện tại của citation vào `.citation_baseline.json`, không sửa source hay business rule. Từ lần quét sau: code ở đoạn đó không đổi → `OK`; code đổi → `STALE` để yêu cầu đọc lại docs/rule. Chỉ chạy `--record` khi thật sự có `NEW` vừa được xác nhận; nếu không thêm/sửa citation thì không cần chạy lệnh này. Với citation `STALE` đã được đọc lại và xác nhận rule vẫn đúng, dùng `node AI-OS/06_Tooling/check_citations.js --record --force-accept-stale` để chủ động cập nhật mốc cũ — `--record` đơn thuần sẽ không ghi đè `STALE`.
+  Lệnh này lưu hash ("ảnh chụp" nội dung) hiện tại của citation vào `.citation_baseline.json`, không sửa source hay business rule. Từ lần quét sau: code ở đoạn đó không đổi → `OK`; code đổi → `STALE` để yêu cầu đọc lại docs/rule. Chỉ chạy `--record` khi thật sự có `NEW` vừa được xác nhận; nếu không thêm/sửa citation thì không cần chạy lệnh này. Với citation `STALE` đã được đọc lại và xác nhận rule vẫn đúng, dùng `node AI-OS/06_Tooling/check_citations.js --record --force-accept-stale` để chủ động cập nhật mốc cũ — `--record` đơn thuần sẽ không ghi đè `STALE`. `INVALID_RANGE`, `OUTSIDE_REPO`, `OUT_OF_RANGE`, `UNRESOLVED` và `AMBIGUOUS` không thể record; sửa citation trước. Nếu baseline JSON hỏng, tool dừng lỗi để bạn khôi phục/sửa file, không tự làm mới mốc cũ.
